@@ -1,0 +1,3 @@
+import {authenticated,ApiError,failure} from '@/lib/server';
+import {z} from 'zod';
+export async function GET(request:Request){try{const {db}=await authenticated(request);const area=z.uuid().parse(new URL(request.url).searchParams.get('area'));const rows=[];for(let start=0;;start+=500){const {data,error}=await db.from('current_inventory').select('id,product_id,bar_area_id,sealed_bottles,quarter_bottles,half_bottles,three_quarter_bottles,created_at').eq('bar_area_id',area).order('product_id').range(start,start+499);if(error)throw new ApiError(503,'Current inventory could not load.');rows.push(...data);if(data.length<500)break;}return Response.json(rows);}catch(e){return failure(e);}}

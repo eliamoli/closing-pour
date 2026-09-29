@@ -1,0 +1,14 @@
+import {authenticated,ApiError,failure,jsonBody} from '@/lib/server';
+import {actionInput} from '@/lib/live-inventory';
+import {z} from 'zod';
+import {allProducts} from '@/lib/catalog-server';
+export async function GET(request:Request){try{const {db}=await authenticated(request);const url=new URL(request.url),area=z.uuid().parse(url.searchParams.get('area')),product=url.searchParams.get('product');if(product)z.uuid().parse(product);
+ const {data:a,error:ae}=await db.from('bar_areas').select('organization_id').eq('id',area).single();if(ae||!a)throw new ApiError(403,'Area access denied');
+ const {data:m}=await db.from('memberships').select('role').eq('organization_id',a.organization_id).single();const manager=['owner','manager'].includes(m?.role??'');
+ const balances=[],bottles=[];for(let start=0;;start+=500){const q=await db.from('inventory_balances').select('*').eq('bar_area_id',area).order('product_id').range(start,start+499);if(q.error)throw new ApiError(503,'Live inventory is unavailable');balances.push(...q.data);if(q.data.length<500)break;}
+ for(let start=0;;start+=500){const q=await db.from('open_bottles').select('*').eq('bar_area_id',area).eq('status','open').order('opened_at').order('id').range(start,start+499);if(q.error)throw new ApiError(503,'Open bottles are unavailable');bottles.push(...q.data);if(q.data.length<500)break;}
+ const costs=[];if(manager)for(let start=0;;start+=500){const q=await db.from('product_costs').select('product_id,unit_cost').eq('organization_id',a.organization_id).order('product_id').range(start,start+499);if(q.error)throw new ApiError(503,'Costs unavailable');costs.push(...q.data);if(q.data.length<500)break;}
+ let events:unknown[]=[];if(product&&manager){const catalog=await allProducts(db,a.organization_id,{includeInactive:true});const selected=catalog.find(p=>p.id===product);const historyIds=selected?[selected.id,...(selected.aliases??[]).map(x=>x.id)]:[product];let q=db.from('inventory_events').select('*').eq('bar_area_id',area).in('product_id',historyIds).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);const before=url.searchParams.get('before');if(before)q=q.lt('created_at',z.iso.datetime({offset:true}).parse(before));const e=await q;if(e.error)throw new ApiError(503,'Timeline unavailable');events=e.data;}
+ return Response.json({balances,bottles,costs,events},{headers:{'Cache-Control':'no-store'}});
+}catch(e){return failure(e);}}
+export async function POST(request:Request){try{const {db}=await authenticated(request);const v=actionInput.parse(await jsonBody(request));const {data,error}=await db.rpc('inventory_action',{p_request:v.request_id,p_area:v.bar_area_id,p_product:v.product_id,p_action:v.action,p_data:v.data});if(error)throw new ApiError(400,error.message);return Response.json(data);}catch(e){return failure(e);}}

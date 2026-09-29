@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "CommonJS", "moduleResolution": "Node", "outDir": "work/test-build",
+    "noEmit": false, "incremental": false, "plugins": [], "rootDir": "."
+  },
+  "include": ["tests/**/*.ts", "lib/**/*.ts"],
+  "exclude": ["node_modules", "work", ".next"]
+}

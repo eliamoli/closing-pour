@@ -1,0 +1,10 @@
+.env*
+!.env.example
+node_modules
+.next
+work
+test-results
+*.tsbuildinfo
+evaluation
+tests
+*.zip

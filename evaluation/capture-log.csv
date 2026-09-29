@@ -1,0 +1,1 @@
+trial_id,operator_id,device,scale,condition,product_id,size_ml,ground_truth_g,predicted_product_id,predicted_g,product_confidence,weight_confidence,issues,capture_to_next_ready_ms,retakes,manual_correction,notes

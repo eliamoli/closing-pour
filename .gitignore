@@ -1,0 +1,19 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+test-results/
+work/
+
+.vercel/
+
+# Private operational data and credentials
+uploads/
+private-photos/
+backups/
+*.pem
+*.key
+*.p12
+*.log
+.DS_Store
